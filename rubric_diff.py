@@ -51,6 +51,23 @@ def compare(rows, threshold=7, cuts=(4,), tolerance=1):
     return groups
 
 
+def read_rows(src):
+    """Reject ambiguous objects instead of silently keeping the final score."""
+    def unique(pairs):
+        row = dict(pairs)
+        if len(row) != len(pairs):
+            raise ValueError("duplicate field")
+        return row
+
+    for number, line in enumerate(src, 1):
+        try:
+            yield json.loads(line, object_pairs_hook=unique)
+        except (ValueError, RecursionError) as exc:
+            # Never include untrusted keys or private input values in CI logs.
+            reason = "duplicate field" if str(exc) == "duplicate field" else "invalid JSON"
+            raise ValueError(f"{reason} at row {number}") from None
+
+
 def main(args=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("input", type=Path, help="Paired scores in JSON Lines")
@@ -61,7 +78,7 @@ def main(args=None):
     opts = cli.parse_args(args)
     try:
         with opts.input.open(encoding="utf-8-sig") as src:
-            groups = compare((json.loads(s) for s in src), opts.threshold, opts.cuts, opts.tolerance)
+            groups = compare(read_rows(src), opts.threshold, opts.cuts, opts.tolerance)
     except (ValueError, OSError) as exc:
         print(f"Invalid input: {exc}", file=sys.stderr)
         return 2

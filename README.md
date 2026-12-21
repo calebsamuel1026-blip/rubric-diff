@@ -43,3 +43,7 @@ In a development replay of 736 synthetic interview answers, a grading change red
 Try a new boundary case or propose a report format that fits your CI system. Include an invented example, expected output and a regression test. Keep data local. Use the same frozen reference labels on both sides and reserve independent cases for validation.
 
 MIT licensed.
+
+### Input integrity
+
+Use each field name once per JSON object. Duplicate fields, including Unicode-escaped equivalents, can silently hide a changed score in a last-value-wins parser. The CLI rejects these inputs with status 2 and a line number even with the regression gate disabled. No partial score report is printed. The Python API accepts already parsed rows, so use read_rows on a text stream before compare to preserve this validation.
